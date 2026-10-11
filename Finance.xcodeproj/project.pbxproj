@@ -16,6 +16,7 @@
 		489A9EF0AFE20BBE3B17367C /* DemoSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43AC112D1FE04AFE919DEC84 /* DemoSnapshot.swift */; };
 		692EF1C1DCC82C3FB348819D /* PresentationTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1157925901DB02151CB128C /* PresentationTypes.swift */; };
 		76FE25E501E2E8BFAF3060EF /* HistoryProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C9A8EDA51F90C04764780A /* HistoryProjection.swift */; };
+		7D833C4432A8254148AA0787 /* ChartMotionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A154DE7E4DA00FF16B49F6 /* ChartMotionTests.swift */; };
 		7E48A3D520F7E142E269BD29 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 547C9FC032E6A83394FA4D60 /* Assets.xcassets */; };
 		7EDE66E2A156F7948157FC37 /* RefreshFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = F010FF236CDDBE97829E2A2A /* RefreshFailure.swift */; };
 		84DBE615F74ADA2F202C8F71 /* EquityValuation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6AC90BBAA21B62E371BE7D8 /* EquityValuation.swift */; };
@@ -52,6 +53,7 @@
 		943B4631FACA5CCB09D30AF4 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A6AC90BBAA21B62E371BE7D8 /* EquityValuation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquityValuation.swift; sourceTree = "<group>"; };
 		A956CA567E2D26812A6D0C90 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		B3A154DE7E4DA00FF16B49F6 /* ChartMotionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartMotionTests.swift; sourceTree = "<group>"; };
 		BEF1FF06487492B2A17C33D8 /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
 		C1B72622A0C0EAAD6B974F5A /* FinanceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceApp.swift; sourceTree = "<group>"; };
 		CCA89F759F8D96178A011319 /* Finance.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Finance.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -106,6 +108,7 @@
 		E8639DD6B9D51869EAD496FF /* FinanceTests */ = {
 			isa = PBXGroup;
 			children = (
+				B3A154DE7E4DA00FF16B49F6 /* ChartMotionTests.swift */,
 				BEF1FF06487492B2A17C33D8 /* SnapshotTests.swift */,
 			);
 			path = FinanceTests;
@@ -224,6 +227,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7D833C4432A8254148AA0787 /* ChartMotionTests.swift in Sources */,
 				1781404CC5FC114D356F420D /* SnapshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

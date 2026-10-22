@@ -7,12 +7,15 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject var store: SnapshotStore
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         content
-            .task {
-                // An explicit local operator command; ordinary launches stay offline.
-                if ProcessInfo.processInfo.arguments.contains("--refresh-snapshot") { await store.refresh() }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                // Check for a newer snapshot whenever Finance opens or returns to the foreground.
+                // Failures stay quiet here; the saved snapshot remains and pull to refresh reports errors.
+                guard phase == .active else { return }
+                Task { await store.refresh(quiet: true) }
             }
             .onOpenURL { url in
                 do { try store.importConnection(url) }

@@ -4,7 +4,8 @@ import Charts
 struct ChartMorphState: Equatable { let points: [PlotPoint]; let domain: ClosedRange<Double>; let start: Date }
 
 /// The line and area. Scrubbing never changes its inputs, so SwiftUI skips re-rendering the
-/// hundreds of marks while a finger moves; only `ChartSelectionOverlay` redraws.
+/// marks while a finger moves; only `ChartSelectionOverlay` redraws. The curve is monotone, so it
+/// rounds corners without overshooting a vertex, and the scrub dot still sits on the line.
 struct NetWorthPlot: View, Equatable {
     let target: [PlotPoint]
     let domain: ClosedRange<Double>
@@ -25,9 +26,9 @@ struct NetWorthPlot: View, Equatable {
             Chart {
                 ForEach(plot) { point in
                     AreaMark(x: .value("Time", point.position), yStart: .value("Baseline", domain.lowerBound), yEnd: .value("Net worth", point.value))
-                        .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.22), Theme.accent.opacity(0)], startPoint: .top, endPoint: .bottom)).interpolationMethod(.linear)
+                        .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.22), Theme.accent.opacity(0)], startPoint: .top, endPoint: .bottom)).interpolationMethod(.monotone)
                     LineMark(x: .value("Time", point.position), y: .value("Net worth", point.value))
-                        .foregroundStyle(Theme.accent).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).interpolationMethod(.linear)
+                        .foregroundStyle(Theme.accent).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).interpolationMethod(.monotone)
                 }
                 if showsLatestMarker, let last = plot.last {
                     PointMark(x: .value("Time", last.position), y: .value("Net worth", last.value)).foregroundStyle(Theme.accent).symbolSize(25)

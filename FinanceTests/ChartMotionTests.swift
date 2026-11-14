@@ -50,4 +50,23 @@ final class ChartMotionTests: XCTestCase {
         XCTAssertGreaterThan(Set(samples.filter { $0 > 0 && $0 < 1 }).count, 5)
         XCTAssertTrue(zip(samples, samples.dropFirst()).allSatisfy { pair in pair.0 <= pair.1 })
     }
+
+    func testDecimationKeepsEndsExtremesAndRealPoints() {
+        let day: TimeInterval = 86_400
+        var points = (0..<400).map { ChartPoint(id: $0, date: Date(timeIntervalSince1970: Double($0) * day), value: 100 + Double($0 % 7)) }
+        points[137] = ChartPoint(id: 137, date: points[137].date, value: 900)
+        points[260] = ChartPoint(id: 260, date: points[260].date, value: -400)
+        let thinned = HistoryProjection.decimated(points, limit: 120)
+        XCTAssertEqual(thinned.count, 120)
+        XCTAssertEqual(thinned.first?.id, 0)
+        XCTAssertEqual(thinned.last?.id, 399)
+        XCTAssertTrue(thinned.contains { $0.id == 137 })
+        XCTAssertTrue(thinned.contains { $0.id == 260 })
+        XCTAssertEqual(thinned.map(\.id), thinned.map(\.id).sorted())
+        for point in thinned { XCTAssertEqual(point.value, points[point.id].value) }
+        XCTAssertEqual(HistoryProjection.decimated(Array(points.prefix(50)), limit: 120).count, 50)
+        XCTAssertEqual(HistoryProjection.pointBudget(width: 0), 140)
+        XCTAssertEqual(HistoryProjection.pointBudget(width: 350), 140)
+        XCTAssertEqual(HistoryProjection.pointBudget(width: 1_000), 180)
+    }
 }

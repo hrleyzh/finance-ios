@@ -17,7 +17,8 @@ struct DashboardView: View {
         self.snapshot = snapshot
         let initial = Self.defaultPeriod(for: snapshot)
         _period = State(initialValue: initial)
-        let points = HistoryProjection.points(snapshot: snapshot, currency: "CAD", period: initial)
+        let points = HistoryProjection.decimated(HistoryProjection.points(snapshot: snapshot, currency: "CAD", period: initial),
+                                                 limit: HistoryProjection.pointBudget(width: 0))
         _chartPoints = State(initialValue: points)
         _plotPoints = State(initialValue: ChartMorph.plotted(points))
     }
@@ -154,7 +155,8 @@ struct DashboardView: View {
                 morph = ChartMorphState(points: plotPoints, domain: chartDomain, start: now)
             }
         }
-        chartPoints = HistoryProjection.points(snapshot: snapshot, currency: currency, period: period)
+        chartPoints = HistoryProjection.decimated(HistoryProjection.points(snapshot: snapshot, currency: currency, period: period),
+                                                  limit: HistoryProjection.pointBudget(width: plotFrame.width))
         plotPoints = ChartMorph.plotted(chartPoints)
         selectedIndex = nil
     }

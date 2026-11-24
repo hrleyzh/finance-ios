@@ -35,15 +35,30 @@ struct Snapshot: Codable, Equatable {
         let value = from == to ? native : (from == "CAD" ? native / rate : native * rate)
         return NSDecimalNumber(decimal: value).doubleValue
     }
+    /// Parses a strict `yyyy-MM-dd` UTC day. Done by hand because every history point goes through
+    /// it on each range or currency change, and a `DateFormatter` round trip is far slower.
     static func date(_ value: String) -> Date? {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.isLenient = false
-        guard let date = formatter.date(from: value), formatter.string(from: date) == value else { return nil }
-        return date
+        let bytes = Array(value.utf8)
+        guard bytes.count == 10, bytes[4] == 45, bytes[7] == 45 else { return nil }
+        func number(_ range: Range<Int>) -> Int? {
+            var result = 0
+            for byte in bytes[range] {
+                guard (48...57).contains(byte) else { return nil }
+                result = result * 10 + Int(byte - 48)
+            }
+            return result
+        }
+        guard let year = number(0..<4), let month = number(5..<7), let day = number(8..<10),
+              year > 0, (1...12).contains(month) else { return nil }
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+        let lengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        guard (1...lengths[month - 1]).contains(day) else { return nil }
+        // Days since 1970-01-01 in the proleptic Gregorian calendar (Hinnant's days_from_civil).
+        let y = month <= 2 ? year - 1 : year
+        let era = y / 400, yearOfEra = y - era * 400
+        let dayOfYear = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1
+        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+        return Date(timeIntervalSince1970: Double(era * 146_097 + dayOfEra - 719_468) * 86_400)
     }
     static func decode(_ data: Data) throws -> Snapshot {
         guard data.count <= 500_000 else { throw SnapshotError.invalid }

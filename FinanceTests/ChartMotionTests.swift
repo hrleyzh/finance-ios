@@ -69,4 +69,42 @@ final class ChartMotionTests: XCTestCase {
         XCTAssertEqual(HistoryProjection.pointBudget(width: 350), 140)
         XCTAssertEqual(HistoryProjection.pointBudget(width: 1_000), 180)
     }
+
+    func testDrawnCurvePassesThroughEveryVertexWithoutOvershoot() {
+        let rect = CGRect(x: 0, y: 0, width: 300, height: 200)
+        let vertices = target.map { PlotGeometry.location(of: $0, domain: 0...100, in: rect) }
+        XCTAssertEqual(vertices[0], CGPoint(x: 0, y: 40))
+        XCTAssertEqual(vertices[3], CGPoint(x: 300, y: 100))
+        let path = PlotGeometry.monotonePath(through: vertices)
+        var ends: [CGPoint] = []
+        path.forEach { element in
+            switch element {
+            case .move(let point), .line(let point): ends.append(point)
+            case .curve(let point, _, _): ends.append(point)
+            default: break
+            }
+        }
+        XCTAssertEqual(ends, vertices)
+        let bounds = path.boundingRect
+        XCTAssertGreaterThanOrEqual(bounds.minY, vertices.map(\.y).min()! - 0.5)
+        XCTAssertLessThanOrEqual(bounds.maxY, vertices.map(\.y).max()! + 0.5)
+    }
+
+    func testDayParsingMatchesTheCalendar() {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        var day = formatter.date(from: "1999-12-25")!
+        for _ in 0..<12_000 {
+            XCTAssertEqual(Snapshot.date(formatter.string(from: day)), day)
+            day = day.addingTimeInterval(86_400)
+        }
+        for bad in ["2026-02-29", "2100-02-29", "2026-13-01", "2026-00-10", "2026-04-31", "2026-4-01", "2026-04-01T", "２０２６-04-01", "0000-01-01"] {
+            XCTAssertNil(Snapshot.date(bad), bad)
+        }
+        XCTAssertNotNil(Snapshot.date("2024-02-29"))
+        XCTAssertNotNil(Snapshot.date("2000-02-29"))
+    }
 }

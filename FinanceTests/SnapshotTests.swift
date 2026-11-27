@@ -278,4 +278,5 @@ private struct SlowTransport: SnapshotFetching {
         try await Task.sleep(for: .milliseconds(200))
         return response
     }
+    func fetchChunk(_ connection: Connection, digest: String) async throws -> HistoryChunkResponse { throw SnapshotError.unavailable }
 }

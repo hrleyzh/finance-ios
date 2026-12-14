@@ -2,21 +2,29 @@
   "name": "finance-ios",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=24"
-  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test Tests/*.test.ts",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "knip": "knip",
     "convex:deploy": "convex deploy --typecheck enable",
-    "verify": "bash Tools/verify.sh"
+    "verify": "bash Tools/verify.sh",
+    "setup": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "convex": "1.45.0"
+    "convex": "1.51.1"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1",
-    "prettier": "^3.6.2",
-    "typescript": "5.9.3"
+    "@types/node": "^24.19.4",
+    "knip": "6.53.0",
+    "oxfmt": "0.81.0",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "ws": "8.23.1"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -4,7 +4,9 @@ import { validateChunk } from "./policy";
 // Internal only. Chunks are immutable and content-addressed: an existing
 // digest is skipped, so a publish stores only months that changed.
 export const publishChunks = internalMutationGeneric({
-  args: { chunks: v.array(v.object({ digest: v.string(), envelope: v.string() })) },
+  args: {
+    chunks: v.array(v.object({ digest: v.string(), envelope: v.string() })),
+  },
   handler: async (ctx, args) => {
     let stored = 0;
     for (const chunk of args.chunks) {

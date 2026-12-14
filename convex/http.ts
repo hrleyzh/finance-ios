@@ -22,7 +22,8 @@ http.route({
 async function deny(request: Request): Promise<Response | null> {
   // WORTH_READ_TOKEN_SHA256 is the pre-1.1 name, still honoured for existing deployments.
   const configured =
-    process.env.FINANCE_READ_TOKEN_SHA256 ?? process.env.WORTH_READ_TOKEN_SHA256;
+    process.env.FINANCE_READ_TOKEN_SHA256 ??
+    process.env.WORTH_READ_TOKEN_SHA256;
   if (!configured) return json({ error: "unavailable" }, 503);
   const authorization = request.headers.get("authorization") ?? "";
   if (!authorization.startsWith("Bearer ") || authorization.length > 512)
@@ -34,7 +35,9 @@ async function deny(request: Request): Promise<Response | null> {
   const actual = Array.from(new Uint8Array(bytes), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
-  return equalHash(actual, configured) ? null : json({ error: "unauthorized" }, 401);
+  return equalHash(actual, configured)
+    ? null
+    : json({ error: "unauthorized" }, 401);
 }
 http.route({
   path: "/v1/snapshot",
@@ -69,7 +72,8 @@ http.route({
     const denied = await deny(request);
     if (denied) return denied;
     const digest = new URL(request.url).pathname.slice("/v1/history/".length);
-    if (!/^[a-f0-9]{64}$/.test(digest)) return json({ error: "not_found" }, 404);
+    if (!/^[a-f0-9]{64}$/.test(digest))
+      return json({ error: "not_found" }, 404);
     const record = await ctx.runQuery(
       makeFunctionReference<"query">("history:chunk"),
       { digest },
@@ -77,7 +81,12 @@ http.route({
     if (!record) return json({ error: "not_found" }, 404);
     return new Response(
       JSON.stringify({ digest, envelope: JSON.parse(record.envelope) }),
-      { headers: { ...headers, "cache-control": "private, max-age=31536000, immutable" } },
+      {
+        headers: {
+          ...headers,
+          "cache-control": "private, max-age=31536000, immutable",
+        },
+      },
     );
   }),
 });

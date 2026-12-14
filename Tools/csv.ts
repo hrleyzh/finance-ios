@@ -7,9 +7,9 @@ function cells(line: string): string[] {
     quoted = false;
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
-    if (quoted && c === '"' && line[i + 1] === '"') (cur += '"'), i++;
+    if (quoted && c === '"' && line[i + 1] === '"') ((cur += '"'), i++);
     else if (c === '"') quoted = !quoted;
-    else if (c === "," && !quoted) out.push(cur), (cur = "");
+    else if (c === "," && !quoted) (out.push(cur), (cur = ""));
     else cur += c;
   }
   return [...out, cur].map((c) => c.trim());
@@ -30,7 +30,8 @@ export function toMinor(amount: string): number {
   const clean = amount.replace(/[$,\s]/g, "");
   const match = clean.match(/^(-?)(\d+)(?:\.(\d{1,2}))?$/);
   if (!match) throw Error(`invalid_amount: ${amount}`);
-  const cents = Number(match[2]) * 100 + Number((match[3] ?? "").padEnd(2, "0"));
+  const cents =
+    Number(match[2]) * 100 + Number((match[3] ?? "").padEnd(2, "0"));
   return match[1] ? -cents : cents;
 }
 
@@ -55,7 +56,11 @@ export function snapshotFromCSV(
     asOf: r.asOf,
     note: r.note ?? "",
   }));
-  const asOf = accounts.map((a) => a.asOf).sort().at(-1) ?? "";
+  const asOf =
+    accounts
+      .map((a) => a.asOf)
+      .sort()
+      .at(-1) ?? "";
   const history = rows(historyCSV)
     .map((r) => ({
       date: r.date,

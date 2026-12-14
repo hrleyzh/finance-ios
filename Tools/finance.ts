@@ -27,7 +27,9 @@ function bundleId(): string {
   for (const file of ["Config/Local.xcconfig", "Config/Finance.xcconfig"]) {
     const path = join(root, file);
     if (!existsSync(path)) continue;
-    const match = readFileSync(path, "utf8").match(/^FINANCE_BUNDLE_ID *= *(\S+)/m);
+    const match = readFileSync(path, "utf8").match(
+      /^FINANCE_BUNDLE_ID *= *(\S+)/m,
+    );
     if (match) return match[1];
   }
   return "com.example.finance";
@@ -85,14 +87,18 @@ async function main() {
   if (command === "from-csv") {
     const [accounts, history, cadPerUSD, out] = args;
     if (!accounts || !cadPerUSD || !out)
-      throw Error("Usage: from-csv ACCOUNTS.csv HISTORY.csv|- CAD_PER_USD OUT.json");
+      throw Error(
+        "Usage: from-csv ACCOUNTS.csv HISTORY.csv|- CAD_PER_USD OUT.json",
+      );
     const s = snapshotFromCSV(
       readFileSync(accounts, "utf8"),
       history === "-" ? "" : readFileSync(history, "utf8"),
       cadPerUSD,
     );
     privateWrite(out, JSON.stringify(s, null, 2));
-    console.log(`Snapshot written: ${s.accounts.length} accounts, ${s.history.length} history points.`);
+    console.log(
+      `Snapshot written: ${s.accounts.length} accounts, ${s.history.length} history points.`,
+    );
   } else if (command === "estimate-rsus") {
     const input = JSON.parse(readFileSync(args[0], "utf8"));
     const account = estimateRSUs(input);
@@ -126,8 +132,9 @@ async function main() {
       key = Buffer.from(c.encryptionKey, "base64"),
       e = encryptChunked(s, key);
     if (
-      JSON.stringify(assembleChunked(decrypt(e.envelope, key), e.chunks, key)) !==
-      JSON.stringify(s)
+      JSON.stringify(
+        assembleChunked(decrypt(e.envelope, key), e.chunks, key),
+      ) !== JSON.stringify(s)
     )
       throw Error("Encryption verification failed");
     privateWrite(args[1], JSON.stringify(e));
@@ -199,11 +206,18 @@ async function main() {
           "convex",
           "run",
           "history:publishChunks",
-          JSON.stringify({ chunks: upload.map(({ digest, envelope }) => ({ digest, envelope })) }),
+          JSON.stringify({
+            chunks: upload.map(({ digest, envelope }) => ({
+              digest,
+              envelope,
+            })),
+          }),
           "--prod",
         ]),
       );
-    console.log(`History months: ${upload.length} uploaded, ${chunks.length - upload.length} unchanged.`);
+    console.log(
+      `History months: ${upload.length} uploaded, ${chunks.length - upload.length} unchanged.`,
+    );
     const { chunks: _chunks, ...head } = prepared;
     const output = run("npx", [
       "convex",
@@ -248,13 +262,21 @@ async function main() {
     const head = decrypt(JSON.stringify(body.envelope), key);
     const chunks: SealedChunk[] = [];
     for (const ref of head.historyChunks ?? []) {
-      const chunkResponse = await fetch(endpoint.replace(/\/v1\/snapshot$/, "/v1/history/" + ref.digest), {
-        headers: { authorization: "Bearer " + c.readToken },
-        redirect: "error",
-      });
-      if (!chunkResponse.ok) throw Error("History chunk read failed: " + chunkResponse.status);
+      const chunkResponse = await fetch(
+        endpoint.replace(/\/v1\/snapshot$/, "/v1/history/" + ref.digest),
+        {
+          headers: { authorization: "Bearer " + c.readToken },
+          redirect: "error",
+        },
+      );
+      if (!chunkResponse.ok)
+        throw Error("History chunk read failed: " + chunkResponse.status);
       const chunkBody = (await chunkResponse.json()) as any;
-      chunks.push({ month: ref.month, digest: ref.digest, envelope: JSON.stringify(chunkBody.envelope) });
+      chunks.push({
+        month: ref.month,
+        digest: ref.digest,
+        envelope: JSON.stringify(chunkBody.envelope),
+      });
     }
     const s = head.historyChunks ? assembleChunked(head, chunks, key) : head;
     if (s.capturedAt !== body.capturedAt) throw Error("Capture mismatch");

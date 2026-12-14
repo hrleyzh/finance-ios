@@ -76,7 +76,8 @@ test("reject invalid currency, fractional money, duplicate dates, future source 
 });
 
 test("chunked history: unchanged months seal identically and reassemble exactly", async () => {
-  const { encryptChunked, assembleChunked, decrypt } = await import("../Tools/snapshot.ts");
+  const { encryptChunked, assembleChunked, decrypt } =
+    await import("../Tools/snapshot.ts");
   const key = Buffer.alloc(32, 7);
   const base = JSON.parse(JSON.stringify(chunkFixture));
   const first = encryptChunked(base, key);
@@ -86,11 +87,18 @@ test("chunked history: unchanged months seal identically and reassemble exactly"
   assert.deepEqual(assembleChunked(head, first.chunks, key), base);
   // A new point in the latest month changes only that month's chunk.
   const next = JSON.parse(JSON.stringify(base));
-  next.history.push({ date: "2026-09-21", totalMinor: 300, currency: "CAD", source: "synthetic" });
+  next.history.push({
+    date: "2026-09-21",
+    totalMinor: 300,
+    currency: "CAD",
+    source: "synthetic",
+  });
   const second = encryptChunked(next, key);
   assert.equal(second.chunks[0].digest, first.chunks[0].digest);
   assert.notEqual(second.chunks[1].digest, first.chunks[1].digest);
-  assert.throws(() => assembleChunked(decrypt(second.envelope, key), first.chunks, key));
+  assert.throws(() =>
+    assembleChunked(decrypt(second.envelope, key), first.chunks, key),
+  );
 });
 const chunkFixture = {
   schemaVersion: 2,
@@ -99,11 +107,30 @@ const chunkFixture = {
   cadPerUSD: "1.25",
   fxAsOf: "2026-09-21",
   accounts: [
-    { id: "cash", name: "Example", institution: "Example", category: "Cash", currency: "CAD", amountMinor: 12500, note: "Synthetic", asOf: "2026-09-22" },
+    {
+      id: "cash",
+      name: "Example",
+      institution: "Example",
+      category: "Cash",
+      currency: "CAD",
+      amountMinor: 12500,
+      note: "Synthetic",
+      asOf: "2026-09-22",
+    },
   ],
   history: [
-    { date: "2026-08-01", totalMinor: 100, currency: "CAD", source: "synthetic" },
-    { date: "2026-09-01", totalMinor: 200, currency: "CAD", source: "synthetic" },
+    {
+      date: "2026-08-01",
+      totalMinor: 100,
+      currency: "CAD",
+      source: "synthetic",
+    },
+    {
+      date: "2026-09-01",
+      totalMinor: 200,
+      currency: "CAD",
+      source: "synthetic",
+    },
   ],
   notes: [],
 };

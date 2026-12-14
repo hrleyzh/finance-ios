@@ -10,10 +10,24 @@ A snapshot is a complete replacement, not a patch. Money is stored as signed int
   "cadPerUSD": "1.36",
   "fxAsOf": "2026-09-30",
   "accounts": [
-    {"id":"chequing","name":"Chequing","institution":"Example Bank","category":"Cash","currency":"CAD","amountMinor":1284500,"asOf":"2026-09-30","note":""}
+    {
+      "id": "chequing",
+      "name": "Chequing",
+      "institution": "Example Bank",
+      "category": "Cash",
+      "currency": "CAD",
+      "amountMinor": 1284500,
+      "asOf": "2026-09-30",
+      "note": ""
+    }
   ],
   "history": [
-    {"date":"2026-08-31","totalMinor":8057000,"currency":"CAD","source":"Monthly statement"}
+    {
+      "date": "2026-08-31",
+      "totalMinor": 8057000,
+      "currency": "CAD",
+      "source": "Monthly statement"
+    }
   ],
   "notes": []
 }

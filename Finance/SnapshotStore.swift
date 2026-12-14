@@ -8,6 +8,7 @@ struct CachedSnapshot: Codable { let revision: Int; let digest: String?; let sna
     @Published var message: String?
     private var revision = 0
     private var digest: String?
+    private var refreshTask: Task<Void, Never>?
     private let cacheURL: URL
     private let chunkDirectory: URL
     private let reportURL: URL
@@ -47,8 +48,16 @@ struct CachedSnapshot: Codable { let revision: Int; let digest: String?; let sna
         }
         try ConnectionKeychain.save(next)
     }
-    func refresh() async {
-        guard !syncing else { return }
+    /// Runs in its own task: SwiftUI cancels `.refreshable` work when the view
+    /// re-renders, which surfaced as a URL "cancelled" error mid-download.
+    func refresh(quiet: Bool = false) async {
+        if let refreshTask { return await refreshTask.value }
+        let task = Task { await performRefresh(quiet: quiet) }
+        refreshTask = task
+        await task.value
+        refreshTask = nil
+    }
+    private func performRefresh(quiet: Bool) async {
         syncing = true
         message = nil
         defer { syncing = false }
@@ -67,7 +76,7 @@ struct CachedSnapshot: Codable { let revision: Int; let digest: String?; let sna
             snapshot = next; revision = response.revision; digest = response.digest
             recordRefresh(outcome: "updated")
         } catch {
-            message = RefreshFailure.message(for: error)
+            if !quiet { message = RefreshFailure.message(for: error) }
             recordRefresh(outcome: "failed", error: error)
         }
     }

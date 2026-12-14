@@ -190,6 +190,25 @@ final class SnapshotTests: XCTestCase {
         XCTAssertNil(report.errorCode)
     }
 
+    @MainActor func testCancelledPullStillCompletesRefresh() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let snapshot = try fixture()
+        let key = SymmetricKey(size: .bits256)
+        let connection = Connection(version: 1, endpoint: "https://test-example.convex.site/v1/snapshot", readToken: String(repeating: "a", count: 48), encryptionKey: key.withUnsafeBytes { Data($0).base64EncodedString() })
+        let combined = try XCTUnwrap(AES.GCM.seal(JSONEncoder().encode(snapshot), using: key).combined)
+        let response = SnapshotResponse(revision: 5, capturedAt: snapshot.capturedAt, digest: SHA256.hash(data: combined).map { String(format: "%02x", $0) }.joined(), envelope: EncryptedEnvelope(version: 1, algorithm: "AES-256-GCM", combined: combined.base64EncodedString()))
+        let store = SnapshotStore(directory: directory, transport: SlowTransport(response: response), loadConnection: { connection })
+        let pull = Task { await store.refresh() }
+        try await Task.sleep(for: .milliseconds(20))
+        pull.cancel() // What SwiftUI does to `.refreshable` work on re-render.
+        await pull.value
+        XCTAssertNil(store.message)
+        let report = try JSONDecoder().decode(RefreshReport.self, from: Data(contentsOf: directory.appending(path: "last-refresh.json")))
+        XCTAssertEqual(report.outcome, "updated")
+    }
+
 }
 
 private struct FailingTransport: SnapshotFetching {
@@ -251,4 +270,13 @@ extension Snapshot {
         copy.historyChunks = refs
         return copy
     }
+}
+
+private struct SlowTransport: SnapshotFetching {
+    let response: SnapshotResponse
+    func fetch(_ connection: Connection, digest: String?) async throws -> SnapshotResponse? {
+        try await Task.sleep(for: .milliseconds(200))
+        return response
+    }
+    func fetchChunk(_ connection: Connection, digest: String) async throws -> HistoryChunkResponse { throw SnapshotError.unavailable }
 }

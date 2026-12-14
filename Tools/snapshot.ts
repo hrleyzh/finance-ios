@@ -65,6 +65,7 @@ export function validateSnapshot(value: unknown): asserts value is Snapshot {
     !Number.isFinite(Date.parse(s.capturedAt)) ||
     new Date(s.capturedAt).toISOString() !== s.capturedAt ||
     s.asOf > s.capturedAt.slice(0, 10) ||
+    typeof s.cadPerUSD !== "string" ||
     !/^\d+(\.\d+)?$/.test(s.cadPerUSD) ||
     !(Number(s.cadPerUSD) > 0 && Number(s.cadPerUSD) < 100)
   )

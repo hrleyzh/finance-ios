@@ -10,14 +10,21 @@ struct DashboardView: View {
     @State private var selectedIndex: Int?
     @State private var chartPoints: [ChartPoint]
     @State private var plotPoints: [PlotPoint]
-    @State private var plotFrame: CGRect = .zero
+    @State private var plotWidth: CGFloat = 0
     @State private var morph: ChartMorphState?
+    /// Ranges the history fills. Derived from the whole history, so it is computed when the
+    /// snapshot changes rather than on every body pass (which runs on each scrubbed point).
+    @State private var availablePeriods: [Period]
+    @GestureState private var isScrubbing = false
 
     init(snapshot: Snapshot) {
         self.snapshot = snapshot
-        let initial = Self.defaultPeriod(for: snapshot)
+        let periods = Self.availablePeriods(for: snapshot)
+        let initial = Self.defaultPeriod(in: periods)
+        _availablePeriods = State(initialValue: periods)
         _period = State(initialValue: initial)
-        let points = HistoryProjection.points(snapshot: snapshot, currency: "CAD", period: initial)
+        let points = HistoryProjection.decimated(HistoryProjection.points(snapshot: snapshot, currency: "CAD", period: initial),
+                                                 limit: HistoryProjection.pointBudget(width: 0))
         _chartPoints = State(initialValue: points)
         _plotPoints = State(initialValue: ChartMorph.plotted(points))
     }
@@ -39,7 +46,8 @@ struct DashboardView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .onChange(of: period) { _, _ in updatePoints() }
                     .onChange(of: snapshot) { _, _ in
-                        if !availablePeriods.contains(period) { period = Self.defaultPeriod(for: snapshot) }
+                        availablePeriods = Self.availablePeriods(for: snapshot)
+                        if !availablePeriods.contains(period) { period = Self.defaultPeriod(in: availablePeriods) }
                         updatePoints()
                     }
                 }
@@ -96,12 +104,17 @@ struct DashboardView: View {
     private var chart: some View {
         VStack(spacing: 12) {
             ZStack {
-                NetWorthPlot(target: plotPoints, domain: chartDomain, morph: morph, showsLatestMarker: selectedIndex == nil,
-                             selection: selection, onPlotFrame: { if plotFrame != $0 { plotFrame = $0 } })
+                NetWorthPlot(target: plotPoints, domain: chartDomain, morph: morph, showsLatestMarker: selectedIndex == nil)
                     .equatable()
-                ChartSelectionOverlay(point: selectedIndex.map { plotPoints[$0] }, domain: chartDomain, plotFrame: plotFrame)
+                ChartSelectionOverlay(point: selectedIndex.map { plotPoints[$0] }, domain: chartDomain)
             }
             .frame(height: 205)
+            .contentShape(Rectangle())
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { plotWidth = $0 }
+            .gesture(DragGesture(minimumDistance: 0)
+                .updating($isScrubbing) { _, scrubbing, _ in scrubbing = true }
+                .onChanged { scrub(to: $0.location.x) })
+            .onChange(of: isScrubbing) { _, scrubbing in if !scrubbing { selectedIndex = nil } }
             .task(id: morph?.start) {
                 guard let start = morph?.start else { return }
                 try? await Task.sleep(for: .seconds(ChartMorph.duration))
@@ -112,8 +125,7 @@ struct DashboardView: View {
             }
             .accessibilityLabel("Net worth history for \(period.title)")
             ChartDateRow(start: Format.monthYear.format(chartPoints.first?.date ?? endDate), end: Format.shortDate.format(endDate),
-                         selected: selectedIndex.map { (Format.shortDate.format(chartPoints[$0].date), plotPoints[$0].position) },
-                         plotFrame: plotFrame)
+                         selected: selectedIndex.map { (Format.shortDate.format(chartPoints[$0].date), plotPoints[$0].position) })
         }
     }
 
@@ -134,12 +146,10 @@ struct DashboardView: View {
 
     // MARK: Ranges and selection
 
-    private var availablePeriods: [Period] { Self.availablePeriods(for: snapshot) }
     private static func availablePeriods(for snapshot: Snapshot) -> [Period] {
         Period.available(history: HistoryProjection.points(snapshot: snapshot, currency: "USD", period: .all))
     }
-    private static func defaultPeriod(for snapshot: Snapshot) -> Period {
-        let available = availablePeriods(for: snapshot)
+    private static func defaultPeriod(in available: [Period]) -> Period {
         return available.contains(.ytd) ? .ytd : available.last ?? .all
     }
 
@@ -154,17 +164,17 @@ struct DashboardView: View {
                 morph = ChartMorphState(points: plotPoints, domain: chartDomain, start: now)
             }
         }
-        chartPoints = HistoryProjection.points(snapshot: snapshot, currency: currency, period: period)
+        chartPoints = HistoryProjection.decimated(HistoryProjection.points(snapshot: snapshot, currency: currency, period: period),
+                                                  limit: HistoryProjection.pointBudget(width: plotWidth))
         plotPoints = ChartMorph.plotted(chartPoints)
         selectedIndex = nil
     }
 
-    /// Snaps the chart's continuous selection to the nearest real point and only writes state when
-    /// that point changes, so a moving finger doesn't invalidate the page on every frame.
-    private var selection: Binding<Double?> {
-        Binding(get: { selectedIndex.map { plotPoints[$0].position } }, set: { position in
-            let index = position.map { ChartMorph.nearestIndex(to: $0, in: plotPoints) }
-            if index != selectedIndex { selectedIndex = index }
-        })
+    /// Snaps the finger to the nearest drawn point and only writes state when that point changes,
+    /// so a moving finger doesn't invalidate the page on every frame.
+    private func scrub(to x: CGFloat) {
+        guard plotWidth > 0, !plotPoints.isEmpty else { return }
+        let index = ChartMorph.nearestIndex(to: min(max(x / plotWidth, 0), 1), in: plotPoints)
+        if index != selectedIndex { selectedIndex = index }
     }
 }

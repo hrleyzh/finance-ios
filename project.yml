@@ -14,6 +14,28 @@ targets:
         excludes: [snapshot.json]
     info:
       path: Finance/Info.plist
+      properties:
+        CFBundleDisplayName: Finance
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FinanceOwnerName: $(FINANCE_OWNER_NAME)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Finance Connection
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [$(PRODUCT_BUNDLE_IDENTIFIER).connection]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER).connection
+            UTTypeDescription: Finance Connection
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [financeprofile, worthprofile]
+              public.mime-type: application/json
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(FINANCE_BUNDLE_ID)

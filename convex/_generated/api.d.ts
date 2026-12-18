@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as history from "../history.js";
 import type * as http from "../http.js";
 import type * as policy from "../policy.js";
 import type * as snapshots from "../snapshots.js";
@@ -19,6 +20,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  history: typeof history;
   http: typeof http;
   policy: typeof policy;
   snapshots: typeof snapshots;

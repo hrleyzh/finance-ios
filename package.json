@@ -13,11 +13,11 @@
     "setup": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "convex": "1.51.2"
+    "convex": "1.52.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "knip": "6.56.0",
+    "knip": "6.56.2",
     "oxfmt": "0.83.0",
     "typescript": "7.0.2"
   },
